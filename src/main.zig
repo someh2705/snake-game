@@ -3,20 +3,17 @@ const std = @import("std");
 const game = @import("game.zig");
 
 pub fn main() anyerror!void {
-    const screen_width = 1280;
-    const screen_height = 960;
-    const cell_size = 20;
-    const max_speed = 32;
-    var speed: u16 = 128;
+    const screen_width = 640;
+    const screen_height = 480;
+    const max_speed = 240;
+    var current_speed: i32 = 120;
 
-    var game_instance = try game.Game.init(std.heap.page_allocator, 64, 48);
+    var game_instance = try game.Game.init(std.heap.page_allocator, screen_width, screen_height);
     defer game_instance.deinit();
 
     raylib.initWindow(screen_width, screen_height, "snake game");
     defer raylib.closeWindow();
-    raylib.setTargetFPS(120);
-
-    var previous_time = std.time.milliTimestamp();
+    raylib.setTargetFPS(current_speed);
 
     while (!raylib.windowShouldClose()) {
         if (raylib.isKeyDown(.q)) break;
@@ -41,24 +38,21 @@ pub fn main() anyerror!void {
             game_instance.direction.y = 0;
         }
 
-        const now = std.time.milliTimestamp();
-        if (now - previous_time >= speed) {
-            previous_time = now;
-            if (try game_instance.move()) {
-                if (speed > max_speed) {
-                    speed -= 4;
-                }
-            }
-        }
-
         raylib.beginDrawing();
         defer raylib.endDrawing();
         raylib.clearBackground(raylib.Color.white);
 
-        raylib.drawCircle(@intCast(game_instance.food.x * cell_size + cell_size / 2), @intCast(game_instance.food.y * cell_size + cell_size / 2), @floatFromInt(cell_size / 2), raylib.Color.red);
+        if (try game_instance.move()) {
+            if (current_speed < max_speed) {
+                current_speed += 10;
+            }
+            raylib.setTargetFPS(current_speed);
+        }
+
+        raylib.drawRectangle(@intCast(game_instance.food.x), @intCast(game_instance.food.y), @intCast(game_instance.food_size), @intCast(game_instance.food_size), raylib.Color.red);
 
         for (game_instance.snake.items) |item| {
-            raylib.drawRectangle(@intCast(item.x * cell_size), @intCast(item.y * cell_size), @intCast(cell_size), @intCast(cell_size), raylib.Color.green);
+            raylib.drawRectangle(@intCast(item.x), @intCast(item.y), game_instance.size, game_instance.size, raylib.Color.green);
         }
     }
 }

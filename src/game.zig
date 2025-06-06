@@ -1,4 +1,5 @@
 const std = @import("std");
+const raylib = @import("raylib");
 const point = @import("point.zig");
 
 pub const Game = struct {
@@ -9,6 +10,8 @@ pub const Game = struct {
     width: i16,
     height: i16,
     snake: std.ArrayList(point.Point),
+    size: i32 = 1,
+    food_size: i32 = 5,
     food: point.Point = point.Point{},
 
     pub fn init(allocator: std.mem.Allocator, width: i16, height: i16) !*Self {
@@ -59,9 +62,10 @@ pub const Game = struct {
             head.y = 0;
         }
 
-        if (self.food.x == head.x and self.food.y == head.y) {
+        if (self.collision(&self.food)) {
             try self.snake.append(point.Point{ .x = tail_x, .y = tail_y });
             self.fresh_food();
+            self.size = @divFloor(@as(i32, @intCast(self.snake.items.len)), 10) + 10;
             return true;
         }
 
@@ -79,5 +83,16 @@ pub const Game = struct {
 
     pub fn deinit(self: *Self) void {
         self.snake.deinit();
+    }
+
+    fn collision(self: *Self, food: *point.Point) bool {
+        const head = self.snake.items[0];
+
+        const distance = @divFloor(self.size + self.food_size, @as(i16, 2));
+
+        const dist_x = @abs(head.x - food.x);
+        const dist_y = @abs(head.y - food.y);
+
+        return (dist_x <= distance and dist_y <= distance);
     }
 };
